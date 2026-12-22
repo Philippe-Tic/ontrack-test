@@ -29,7 +29,7 @@ Mesure du 22 décembre 2026, 13:14 : après une simple ouverture de Spotify, san
 
 Mesure du 22 décembre 2026, 13:15 : après une manche (lecture de 30 s puis pause par la page), l'iPhone disparaît moins de 6 s après la pause. Chaque manche demande donc de rouvrir Spotify : en web, on ne peut pas enchaîner des manches sur iPhone.
 
-Dans la même manche, l'iPhone tout juste réveillé a ignoré la position demandée : le morceau est parti du début (215 ms au lieu de 45 000). Le délai, lui, tenait la cible (environ 700 ms entre l'ordre et la lecture confirmée). La page tente maintenant un recalage (`PUT /me/player/seek`) quand la position est fausse : reste à savoir si le saut s'entend.
+Dans la même manche, l'API a annoncé une position partie du début (215 ms au lieu de 45 000, puis 2 282 ms deux secondes après), alors qu'à l'oreille le passage semblait bon. Sur iPhone, `progress_ms` paraît donc faux juste après le lancement : les mesures d'écart de position n'y sont pas fiables, il faut juger à l'oreille ou sur la barre de progression de Spotify. À confirmer. Un recalage (`PUT /me/player/seek`) existe sur la page, décoché par défaut. Le délai tenait la cible (environ 700 ms entre l'ordre et la lecture confirmée).
 
 La page `/telephone` note dans le journal l'apparition et la disparition des smartphones, à 5 s près. À refaire sur Android, où le comportement est peut-être différent.
 

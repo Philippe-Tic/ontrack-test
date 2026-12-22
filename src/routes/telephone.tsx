@@ -67,6 +67,10 @@ function Telephone() {
   const dernierLogCapteur = useRef(0)
   // surveillance de la liste des appareils : depuis quand chaque smartphone est visible
   const [surveillance, setSurveillance] = useState(true)
+  // décoché par défaut : sur iPhone, progress_ms semble faux juste après le lancement (le son est pourtant au bon passage)
+  const [recalage, setRecalage] = useState(false)
+  const recalageRef = useRef(false)
+  recalageRef.current = recalage
   const [presence, setPresence] = useState<string>('…')
   const smartphonesVus = useRef(new Map<string, { nom: string; depuis: number }>())
   const derniereInterrogation = useRef<number | null>(null)
@@ -357,8 +361,12 @@ function Telephone() {
         setTimeout(() => mesurerEcart(tMilieu, d.progress_ms), 2000)
 
         // L'iPhone tout juste réveillé ignore parfois position_ms et part du début : on recale.
-        if (Math.abs(d.progress_ms - m.positionDemandee) > 2000) {
-          log('erreur', `position ignorée (${d.progress_ms} ms au lieu de ${m.positionDemandee}) : recalage`)
+        const positionFausse = Math.abs(d.progress_ms - m.positionDemandee) > 2000
+        if (positionFausse && !recalageRef.current) {
+          log('erreur', `position annoncée ${d.progress_ms} ms au lieu de ${m.positionDemandee} : à vérifier à l'oreille (recalage désactivé)`)
+        }
+        if (positionFausse && recalageRef.current) {
+          log('erreur', `position annoncée ${d.progress_ms} ms au lieu de ${m.positionDemandee} : recalage`)
           const r2 = await spotifyFetch(`/me/player/seek?position_ms=${m.positionDemandee}&device_id=${appareilRef.current}`, {
             method: 'PUT',
           })
@@ -468,6 +476,13 @@ function Telephone() {
         · Smartphone visible : <strong>{presence}</strong>
       </p>
 
+      <p>
+        <label>
+          <input type="checkbox" checked={recalage} onChange={(e) => setRecalage(e.target.checked)} /> Recaler (PUT /seek)
+          si la position annoncée par Spotify est à plus de 2 s de la position demandée
+        </label>
+      </p>
+
       <h2>Morceau</h2>
       <p>
         {tracks.map((_, i) => (
@@ -535,7 +550,7 @@ function Telephone() {
           <li>Réponse de l’API (PUT /play) : {fmt(mesure.msReponseApi)}</li>
           <li>Ordre → lecture vue par GET /me/player : {fmt(mesure.msConfirmation)} (cible &lt; 1500 ms, précision ~250 ms)</li>
           <li>Écart de position (polling) : {fmt(mesure.ecartPolling)} (cible &lt; 1000 ms)</li>
-          <li>Recalage (position ignorée) : {mesure.msRecalage === undefined ? 'non nécessaire' : `${mesure.msRecalage} ms, écart ensuite ${fmt(mesure.ecartApresRecalage)}`}</li>
+          <li>Recalage : {mesure.msRecalage === undefined ? 'aucun' : `${mesure.msRecalage} ms, écart ensuite ${fmt(mesure.ecartApresRecalage)}`}</li>
           <li>Écart de position (timestamp Spotify, sensible à l’horloge) : {fmt(mesure.ecartTimestamp)}</li>
           <li>Retard du minuteur de pause : {fmt(mesure.retardPause)}</li>
         </ul>
