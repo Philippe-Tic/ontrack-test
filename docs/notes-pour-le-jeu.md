@@ -15,6 +15,8 @@ Dans le test, la musique joue 30 s puis s'arrête, et le titre peut être révé
 - Sur téléphone, que se passe-t-il pendant ce temps : le téléphone reste face contre la table, ou on le relève seulement à la fin ?
 - Peut-on réécouter pendant la réflexion, et si oui, combien de fois ?
 
+Décision du 22 décembre 2026 : relever le téléphone pendant la lecture révèle le titre, c'est voulu.
+
 ## Sur iPhone, l'app Spotify disparaît de la liste des appareils
 
 *Constaté le 22 décembre 2026, en testant `/telephone` sur iPhone.*
