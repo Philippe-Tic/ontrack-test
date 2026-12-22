@@ -63,6 +63,11 @@ function Telephone() {
   const capteurActif = useRef(false)
   const minuteurPause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const dernierLogCapteur = useRef(0)
+  // surveillance de la liste des appareils : depuis quand chaque smartphone est visible
+  const [surveillance, setSurveillance] = useState(true)
+  const [presence, setPresence] = useState<string>('…')
+  const smartphonesVus = useRef(new Map<string, { nom: string; depuis: number }>())
+  const derniereInterrogation = useRef<number | null>(null)
   const aEteRetourne = useRef(false) // le téléphone a été posé face contre la table pendant cette manche
   const gestionnaire = useRef<(e: DeviceOrientationEvent) => void>(() => {})
 
@@ -82,6 +87,52 @@ function Telephone() {
   }
 
   // ---------- appareils ----------
+  // Toutes les 5 s : note dans le journal l'apparition et la disparition des smartphones.
+  // Quand Safari est en arrière-plan, la page est gelée : l'écart entre deux interrogations le montre.
+  useEffect(() => {
+    if (!surveillance || !lireJeton()) return
+    log('info', 'surveillance des appareils : toutes les 5 s')
+    let actif = true
+    const tour = async () => {
+      const r = await spotifyFetch<{ devices: Appareil[] }>('/me/player/devices', { journal: false }).catch(() => null)
+      if (!actif || !r?.ok) return
+      const maintenant = Date.now()
+      const trou = derniereInterrogation.current ? maintenant - derniereInterrogation.current : 0
+      if (trou > 15_000) log('visibilité', `surveillance interrompue ${Math.round(trou / 1000)} s (page gelée ?)`)
+      derniereInterrogation.current = maintenant
+
+      const liste = r.data?.devices ?? []
+      setAppareils(liste)
+      const vus = smartphonesVus.current
+      const actuels = liste.filter((a) => a.type === 'Smartphone' && a.id)
+      for (const a of actuels) {
+        if (!vus.has(a.id!)) {
+          vus.set(a.id!, { nom: a.name, depuis: maintenant })
+          log('api', `smartphone APPARU : « ${a.name} »${a.is_active ? ' (actif)' : ''}, phase ${phaseRef.current}`)
+          if (!appareilRef.current) choisirAppareil(a.id!)
+        }
+      }
+      for (const [id, v] of vus) {
+        if (!actuels.some((a) => a.id === id)) {
+          vus.delete(id)
+          log('erreur', `smartphone DISPARU : « ${v.nom} » après ${Math.round((maintenant - v.depuis) / 1000)} s de présence (±5 s), phase ${phaseRef.current}`)
+        }
+      }
+      setPresence(
+        actuels.length
+          ? actuels.map((a) => `${a.name} (depuis ${Math.round((maintenant - vus.get(a.id!)!.depuis) / 1000)} s)`).join(', ')
+          : 'aucun smartphone',
+      )
+    }
+    tour()
+    const t = setInterval(tour, 5000)
+    return () => {
+      actif = false
+      clearInterval(t)
+      log('info', 'surveillance des appareils arrêtée')
+    }
+  }, [surveillance])
+
   async function chargerAppareils() {
     const r = await spotifyFetch<{ devices: Appareil[] }>('/me/player/devices')
     if (!r.ok) return
@@ -378,6 +429,14 @@ function Telephone() {
         <a href="spotify:" onClick={() => log('ordre', 'ouverture de l’app Spotify (lien spotify:)')}>
           Ouvrir Spotify
         </a>
+      </p>
+
+      <p>
+        <label>
+          <input type="checkbox" checked={surveillance} onChange={(e) => setSurveillance(e.target.checked)} /> Surveiller la
+          liste toutes les 5 s
+        </label>{' '}
+        · Smartphone visible : <strong>{presence}</strong>
       </p>
 
       <h2>Morceau</h2>

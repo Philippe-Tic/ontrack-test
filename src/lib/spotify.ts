@@ -216,12 +216,14 @@ export type Reponse<T = any> = { status: number; ok: boolean; data: T | null; ms
 
 export async function spotifyFetch<T = any>(
   chemin: string,
-  options: { method?: string; body?: unknown } = {},
+  // journal: false pour les interrogations répétées (seules les erreurs sont notées)
+  options: { method?: string; body?: unknown; journal?: boolean } = {},
   deuxiemeEssai = false,
 ): Promise<Reponse<T>> {
   const method = options.method ?? 'GET'
   const token = await getAccessToken()
-  log('ordre', `${method} ${chemin}`, options.body)
+  const journal = options.journal !== false
+  if (journal) log('ordre', `${method} ${chemin}`, options.body)
   const debut = performance.now()
   const rep = await fetch(`https://api.spotify.com/v1${chemin}`, {
     method,
@@ -239,7 +241,7 @@ export async function spotifyFetch<T = any>(
   } catch {
     data = texte
   }
-  log(rep.ok ? 'api' : 'erreur', `${method} ${chemin} → ${rep.status} (${ms} ms)`, data ?? undefined)
+  if (journal || !rep.ok) log(rep.ok ? 'api' : 'erreur', `${method} ${chemin} → ${rep.status} (${ms} ms)`, data ?? undefined)
 
   // filet de sécurité : jeton refusé -> on rafraîchit une fois et on rejoue
   if (rep.status === 401 && !deuxiemeEssai) {

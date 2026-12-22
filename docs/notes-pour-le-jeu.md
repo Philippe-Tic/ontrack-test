@@ -14,3 +14,27 @@ Dans le test, la musique joue 30 s puis s'arrête, et le titre peut être révé
 - La musique se tait-elle pendant la réflexion, ou un court extrait repasse-t-il en boucle ?
 - Sur téléphone, que se passe-t-il pendant ce temps : le téléphone reste face contre la table, ou on le relève seulement à la fin ?
 - Peut-on réécouter pendant la réflexion, et si oui, combien de fois ?
+
+## Sur iPhone, l'app Spotify disparaît de la liste des appareils
+
+*Constaté le 22 décembre 2026, en testant `/telephone` sur iPhone.*
+
+Le capteur, le retournement et le maintien de l'écran fonctionnent. Mais l'iPhone n'apparaît dans `GET /me/player/devices` que si l'app Spotify est éveillée. On ouvre Spotify, on revient sur la page, et le lancement marche pendant quelques secondes seulement : ensuite iOS endort l'app, et l'iPhone sort de la liste. La page ne peut alors plus lancer de son sur le téléphone.
+
+Pendant une lecture, iOS garde l'app éveillée. Le problème se pose donc entre deux manches : après la pause, l'app s'endort.
+
+Écarté : enchaîner sur un morceau de silence pour garder l'app éveillée. C'est du bricolage, ça consomme de la batterie et l'écran verrouillé affiche ce morceau.
+
+À mesurer : la page `/telephone` note dans le journal l'apparition et la disparition des smartphones, à 5 s près. À refaire sur Android, où le comportement est peut-être différent.
+
+Conséquence selon le brief : c'est le cas « le téléphone disparaît de la liste en cours de partie », qui mène vers un emballage Capacitor pour le téléphone. Mais la doc Spotify montre que Capacitor ne règle pas tout sur iOS :
+
+- Le SDK iOS demande que la musique joue au moment de la connexion, sinon Spotify est endormi en arrière-plan ([FAQ du SDK iOS](https://github.com/spotify/ios-sdk)).
+- Pour relancer la lecture après une pause, l'app doit basculer vers Spotify (« an app switch is required to resume playback ») : l'app Spotify passe au premier plan un instant ([cycle de vie, SDK iOS](https://developer.spotify.com/documentation/ios/concepts/application-lifecycle)).
+- Sur Android, une app connectée empêche Spotify de s'arrêter, même sans lecture ([cycle de vie, SDK Android](https://developer.spotify.com/documentation/android/tutorials/application-lifecycle)).
+- La FAQ Hitster conseille, en cas de déconnexions répétées, de passer en mode « Previews » (extraits) ([FAQ Hitster](https://hitstergame.com/en-ae/faq-v3/)).
+
+Questions pour la suite :
+- Sur iPhone, la bascule vers Spotify montre-t-elle le titre à l'écran ? Si oui, le titre caché ne tient plus.
+- Peut-on accepter une bascule à chaque manche, téléphone en main avant de le retourner ?
+- Faut-il un mode de repli sans Spotify (extraits, comme Hitster) ?
