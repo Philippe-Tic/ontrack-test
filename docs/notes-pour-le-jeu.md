@@ -34,7 +34,10 @@ Conséquence selon le brief : c'est le cas « le téléphone disparaît de la li
 - Sur Android, une app connectée empêche Spotify de s'arrêter, même sans lecture ([cycle de vie, SDK Android](https://developer.spotify.com/documentation/android/tutorials/application-lifecycle)).
 - La FAQ Hitster conseille, en cas de déconnexions répétées, de passer en mode « Previews » (extraits) ([FAQ Hitster](https://hitstergame.com/en-ae/faq-v3/)).
 
-Questions pour la suite :
-- Sur iPhone, la bascule vers Spotify montre-t-elle le titre à l'écran ? Si oui, le titre caché ne tient plus.
-- Peut-on accepter une bascule à chaque manche, téléphone en main avant de le retourner ?
+Le retournement règle la question du titre pendant la bascule : le téléphone est face contre la table quand Spotify passe au premier plan, personne ne voit l'écran.
+
+Questions pour un prototype natif :
+- Spotify rend-il la main à On Track après la bascule ? Sinon, On Track passe en arrière-plan et iOS le suspend : plus de pause à 30 s, plus de détection du relevé, et on tombe sur Spotify (titre affiché) en relevant le téléphone.
+- La bascule part-elle sans toucher l'écran, téléphone retourné ? (En natif, a priori oui. Dans Safari, ouvrir Spotify exige un geste et une confirmation : impossible au retournement.)
+- Le délai de la bascule respecte-t-il la cible de 1,5 s ?
 - Faut-il un mode de repli sans Spotify (extraits, comme Hitster) ?
