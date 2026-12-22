@@ -36,8 +36,8 @@ Conséquence selon le brief : c'est le cas « le téléphone disparaît de la li
 
 Le retournement règle la question du titre pendant la bascule : le téléphone est face contre la table quand Spotify passe au premier plan, personne ne voit l'écran.
 
-Questions pour un prototype natif :
-- Spotify rend-il la main à On Track après la bascule ? Sinon, On Track passe en arrière-plan et iOS le suspend : plus de pause à 30 s, plus de détection du relevé, et on tombe sur Spotify (titre affiché) en relevant le téléphone.
+Questions pour un prototype natif, et décisions du 22 décembre 2026 :
+- Spotify rend-il la main à On Track après la bascule ? Pas bloquant : à vérifier plus tard. Au pire, le joueur revient lui-même sur On Track.
 - La bascule part-elle sans toucher l'écran, téléphone retourné ? (En natif, a priori oui. Dans Safari, ouvrir Spotify exige un geste et une confirmation : impossible au retournement.)
-- Le délai de la bascule respecte-t-il la cible de 1,5 s ?
-- Faut-il un mode de repli sans Spotify (extraits, comme Hitster) ?
+- Délai : jugé bon.
+- Mode de repli sans Spotify (extraits, comme Hitster) : à prévoir, à faire bien plus tard.
