@@ -32,6 +32,8 @@ type Mesure = {
   msReponseApi?: number
   msConfirmation?: number // ordre -> premier GET /me/player qui montre la lecture
   ecartPolling?: number
+  msRecalage?: number // durée du PUT /seek quand la position demandée a été ignorée
+  ecartApresRecalage?: number
   ecartTimestamp?: number
   retardPause?: number // retard du minuteur de pause (page endormie ?)
 }
@@ -352,8 +354,22 @@ function Telephone() {
         majMesure({ msConfirmation: ms, ecartTimestamp: ecartTs })
         log('info', `lecture confirmée ~${ms} ms après l’ordre (essai ${essai + 1}), progress_ms ${d.progress_ms}, timestamp Spotify ${d.timestamp} (ordre à ${m.dateOrdre}), appareil « ${d.device?.name} »`)
         setPhase('lecture')
-        programmerPause(performance.now())
         setTimeout(() => mesurerEcart(tMilieu, d.progress_ms), 2000)
+
+        // L'iPhone tout juste réveillé ignore parfois position_ms et part du début : on recale.
+        if (Math.abs(d.progress_ms - m.positionDemandee) > 2000) {
+          log('erreur', `position ignorée (${d.progress_ms} ms au lieu de ${m.positionDemandee}) : recalage`)
+          const r2 = await spotifyFetch(`/me/player/seek?position_ms=${m.positionDemandee}&device_id=${appareilRef.current}`, {
+            method: 'PUT',
+          })
+          const tRecale = performance.now()
+          majMesure({ msRecalage: r2.ms })
+          // le passage de 30 s commence au recalage
+          programmerPause(tRecale)
+          setTimeout(() => mesurerApresRecalage(tRecale), 2000)
+        } else {
+          programmerPause(performance.now())
+        }
         return
       }
       await new Promise((res) => setTimeout(res, 250))
@@ -373,6 +389,19 @@ function Telephone() {
     const ecart = Math.round(progressConfirmation - m.positionDemandee - (m.msConfirmation ?? 0) + (m.msReponseApi ?? 0))
     majMesure({ ecartPolling: ecart })
     log('info', `écart (polling) : position à la confirmation ${progressConfirmation} ms, demandé ${m.positionDemandee} ms, ≈ ${ecart} ms ; dérive sur ${Math.round(ecoule)} ms : ${derive} ms`)
+  }
+
+  // Écart après recalage : position lue - (position demandée + temps écoulé depuis la réponse du /seek)
+  async function mesurerApresRecalage(tRecale: number) {
+    const m = mesureRef.current
+    if (!m) return
+    const tDebut = performance.now()
+    const r = await spotifyFetch('/me/player')
+    if (!r.ok || r.data?.progress_ms == null) return
+    const attendu = m.positionDemandee + (tDebut + r.ms / 2 - tRecale)
+    const ecart = Math.round(r.data.progress_ms - attendu)
+    majMesure({ ecartApresRecalage: ecart })
+    log('info', `écart après recalage : progress_ms ${r.data.progress_ms}, attendu ~${Math.round(attendu)} ms → ${ecart} ms`)
   }
 
   function programmerPause(tConfirmation: number) {
@@ -506,6 +535,7 @@ function Telephone() {
           <li>Réponse de l’API (PUT /play) : {fmt(mesure.msReponseApi)}</li>
           <li>Ordre → lecture vue par GET /me/player : {fmt(mesure.msConfirmation)} (cible &lt; 1500 ms, précision ~250 ms)</li>
           <li>Écart de position (polling) : {fmt(mesure.ecartPolling)} (cible &lt; 1000 ms)</li>
+          <li>Recalage (position ignorée) : {mesure.msRecalage === undefined ? 'non nécessaire' : `${mesure.msRecalage} ms, écart ensuite ${fmt(mesure.ecartApresRecalage)}`}</li>
           <li>Écart de position (timestamp Spotify, sensible à l’horloge) : {fmt(mesure.ecartTimestamp)}</li>
           <li>Retard du minuteur de pause : {fmt(mesure.retardPause)}</li>
         </ul>

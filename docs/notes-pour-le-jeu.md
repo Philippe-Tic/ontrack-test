@@ -27,7 +27,11 @@ Pendant une lecture, iOS garde l'app éveillée. Le problème se pose donc entre
 
 Mesure du 22 décembre 2026, 13:14 : après une simple ouverture de Spotify, sans lecture, l'iPhone apparaît dès que Spotify est au premier plan et disparaît environ 10 s plus tard (entre 5 et 15 s, surveillance toutes les 5 s).
 
-À mesurer encore : la durée de présence après une manche (lecture puis pause). La page `/telephone` note dans le journal l'apparition et la disparition des smartphones, à 5 s près. À refaire sur Android, où le comportement est peut-être différent.
+Mesure du 22 décembre 2026, 13:15 : après une manche (lecture de 30 s puis pause par la page), l'iPhone disparaît moins de 6 s après la pause. Chaque manche demande donc de rouvrir Spotify : en web, on ne peut pas enchaîner des manches sur iPhone.
+
+Dans la même manche, l'iPhone tout juste réveillé a ignoré la position demandée : le morceau est parti du début (215 ms au lieu de 45 000). Le délai, lui, tenait la cible (environ 700 ms entre l'ordre et la lecture confirmée). La page tente maintenant un recalage (`PUT /me/player/seek`) quand la position est fausse : reste à savoir si le saut s'entend.
+
+La page `/telephone` note dans le journal l'apparition et la disparition des smartphones, à 5 s près. À refaire sur Android, où le comportement est peut-être différent.
 
 Conséquence selon le brief : c'est le cas « le téléphone disparaît de la liste en cours de partie », qui mène vers un emballage Capacitor pour le téléphone. Mais la doc Spotify montre que Capacitor ne règle pas tout sur iOS :
 

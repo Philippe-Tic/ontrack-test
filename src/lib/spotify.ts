@@ -212,6 +212,12 @@ export function surveillerJeton() {
 
 // ---------- appels API ----------
 
+// Le journal est visible à l'écran : on n'y met jamais le titre, l'album ou l'artiste du morceau.
+function masquerTitre(data: any) {
+  if (!data || typeof data !== 'object' || !data.item) return data
+  return { ...data, item: { id: data.item.id, type: data.item.type, '(titre masqué)': true } }
+}
+
 export type Reponse<T = any> = { status: number; ok: boolean; data: T | null; ms: number }
 
 export async function spotifyFetch<T = any>(
@@ -241,7 +247,8 @@ export async function spotifyFetch<T = any>(
   } catch {
     data = texte
   }
-  if (journal || !rep.ok) log(rep.ok ? 'api' : 'erreur', `${method} ${chemin} → ${rep.status} (${ms} ms)`, data ?? undefined)
+  if (journal || !rep.ok)
+    log(rep.ok ? 'api' : 'erreur', `${method} ${chemin} → ${rep.status} (${ms} ms)`, masquerTitre(data) ?? undefined)
 
   // filet de sécurité : jeton refusé -> on rafraîchit une fois et on rejoue
   if (rep.status === 401 && !deuxiemeEssai) {
