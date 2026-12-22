@@ -25,7 +25,9 @@ Pendant une lecture, iOS garde l'app éveillée. Le problème se pose donc entre
 
 Écarté : enchaîner sur un morceau de silence pour garder l'app éveillée. C'est du bricolage, ça consomme de la batterie et l'écran verrouillé affiche ce morceau.
 
-À mesurer : la page `/telephone` note dans le journal l'apparition et la disparition des smartphones, à 5 s près. À refaire sur Android, où le comportement est peut-être différent.
+Mesure du 22 décembre 2026, 13:14 : après une simple ouverture de Spotify, sans lecture, l'iPhone apparaît dès que Spotify est au premier plan et disparaît environ 10 s plus tard (entre 5 et 15 s, surveillance toutes les 5 s).
+
+À mesurer encore : la durée de présence après une manche (lecture puis pause). La page `/telephone` note dans le journal l'apparition et la disparition des smartphones, à 5 s près. À refaire sur Android, où le comportement est peut-être différent.
 
 Conséquence selon le brief : c'est le cas « le téléphone disparaît de la liste en cours de partie », qui mène vers un emballage Capacitor pour le téléphone. Mais la doc Spotify montre que Capacitor ne règle pas tout sur iOS :
 
